@@ -230,6 +230,11 @@ export class UpdatePriceListDto {
 }
 
 export class SaleListQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  page?: number;
+
   @IsOptional() @IsString() searchTerm?: string;
   @IsOptional() @IsString() sortKey?: string;
   @IsOptional() @IsString() sortOrder?: string;

@@ -1,8 +1,10 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Body,
   Controller,
   ForbiddenException,
   Get,
+  Query,
   Param,
   ParseUUIDPipe,
   Post,
@@ -38,9 +40,9 @@ export class CompanyAssetsController {
   }
 
   @Get()
-  list(@AuthUser() user: AssetUser) {
+  list(@AuthUser() user: AssetUser, @Query('page') page?: string) {
     this.assertAdmin(user);
-    return this.assets.list(user.tenantId);
+    return this.assets.list(user.tenantId, listPage(page));
   }
 
   @Get('cash')
@@ -56,9 +58,9 @@ export class CompanyAssetsController {
   }
 
   @Get('cash/history')
-  cashHistory(@AuthUser() user: AssetUser) {
+  cashHistory(@AuthUser() user: AssetUser, @Query('page') page?: string) {
     this.assertAdmin(user);
-    return this.assets.cashHistory(user.tenantId);
+    return this.assets.cashHistory(user.tenantId, listPage(page));
   }
 
   @Post('cash/entries')

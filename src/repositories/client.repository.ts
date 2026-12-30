@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -6,6 +7,7 @@ import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export type ClientListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -92,11 +94,11 @@ export class ClientRepository {
   async findByTenant(
     tenantId: number,
     options: ClientListOptions = {},
-  ): Promise<ClientWithRelations[]> {
+  ) {
     const { searchTerm, sortKey, sortOrder, managerId } = options;
     const column = SORTABLE[sortKey as keyof typeof SORTABLE];
 
-    return this.baseQuery
+    const query = this.baseQuery
       .where(
         and(
           eq(schema.clients.tenantId, tenantId),
@@ -116,7 +118,9 @@ export class ClientRepository {
             ? desc(column)
             : asc(column)
           : asc(schema.clients.code),
+        schema.clients.id,
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   // Six digits, matching the code the ERP screen pre-fills («001300»).

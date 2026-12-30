@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from './list-page';
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -22,6 +23,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
  * something it points at, so they compose into a single WHERE.
  */
 export type SaleListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -212,7 +214,7 @@ export class SaleRepository {
   ): Promise<SaleRow[]> {
     const column = SORTABLE[options.sortKey as keyof typeof SORTABLE];
 
-    return this.baseQuery
+    const query = this.baseQuery
       .where(this.filters(tenantId, options))
       .orderBy(
         column
@@ -220,19 +222,23 @@ export class SaleRepository {
             ? desc(column)
             : asc(column)
           : desc(schema.sales.documentDate),
+        schema.sales.id,
       );
+    return options.page ? query.limit(PAGE_SIZE).offset((options.page - 1) * PAGE_SIZE) : query;
   }
 
   /** The footer totals the ERP grid shows under the list. */
   async totals(
     tenantId: number,
     options: SaleListOptions = {},
-  ): Promise<{ totalAmount: string; paidAmount: string; count: number }> {
+  ): Promise<{ totalAmount: string; paidAmount: string; count: number; outstanding: string }> {
     const rows = await this.db
       .select({
         totalAmount: sql<string>`coalesce(sum(${schema.sales.totalAmount}), 0)`,
         paidAmount: sql<string>`coalesce(sum(${schema.sales.paidAmount}), 0)`,
         count: sql<number>`count(*)`,
+        outstanding: sql<string>`coalesce(sum(${schema.sales.totalAmount} - coalesce(${schema.sales.paidAmount}, 0)
+          - coalesce((select sum(amount) from credit_allocations where target_sale_id = ${schema.sales.id}), 0)), 0)`,
       })
       .from(schema.sales)
       .leftJoin(schema.managers, eq(schema.sales.managerId, schema.managers.id))
@@ -242,6 +248,7 @@ export class SaleRepository {
       totalAmount: String(rows[0]?.totalAmount ?? '0'),
       paidAmount: String(rows[0]?.paidAmount ?? '0'),
       count: Number(rows[0]?.count ?? 0),
+      outstanding: String(rows[0]?.outstanding ?? '0'),
     };
   }
 

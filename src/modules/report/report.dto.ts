@@ -30,7 +30,15 @@ const toStrings = ({ value }) =>
     : String(value).split(',');
 
 /** The filter panel both sales reports share. Every list is optional. */
-export class SalesReportFiltersDto {
+class ReportPageDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+}
+
+export class SalesReportFiltersDto extends ReportPageDto {
   @ApiPropertyOptional({ type: [Number] })
   @IsOptional()
   @Transform(toIds)
@@ -187,13 +195,13 @@ export class SalesComparisonDto extends SalesReportFiltersDto {
   explodeKits?: boolean;
 }
 
-export class ClientStatementQueryDto {
+export class ClientStatementQueryDto extends ReportPageDto {
   @Type(() => Number) @IsInt() @Min(1) clientId: number;
   @IsDateString() dateFrom: string;
   @IsDateString() dateTo: string;
 }
 
-export class BalancesQueryDto {
+export class BalancesQueryDto extends ReportPageDto {
   // As of this date; today when left out.
   @IsOptional() @IsDateString() date?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) clientGroupId?: number;
@@ -201,7 +209,7 @@ export class BalancesQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) salesZoneId?: number;
 }
 
-export class ManagerStockQueryDto {
+export class ManagerStockQueryDto extends ReportPageDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) managerId?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) productGroupId?: number;
 }

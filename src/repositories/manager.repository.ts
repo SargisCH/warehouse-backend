@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -7,6 +8,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export type ManagerListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -75,11 +77,11 @@ export class ManagerRepository {
   async findByTenant(
     tenantId: number,
     options: ManagerListOptions = {},
-  ): Promise<ManagerWithRelations[]> {
+  ) {
     const { searchTerm, sortKey, sortOrder } = options;
     const column = SORTABLE[sortKey as keyof typeof SORTABLE];
 
-    return this.baseQuery
+    const query = this.baseQuery
       .where(
         and(
           eq(schema.managers.tenantId, tenantId),
@@ -98,7 +100,9 @@ export class ManagerRepository {
             ? desc(column)
             : asc(column)
           : asc(schema.managers.code),
+        schema.managers.id,
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   async findByEmail(tenantId: number, email: string): Promise<Manager> {

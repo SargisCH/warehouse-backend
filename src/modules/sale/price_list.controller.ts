@@ -1,3 +1,4 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Controller,
   Get,
@@ -33,10 +34,12 @@ export class PriceListController {
   findAll(
     @AuthUser() user: User,
     @Query('searchTerm') searchTerm?: string,
+    @Query('page') page?: string,
     @Query('sortKey') sortKey?: string,
     @Query('sortOrder') sortOrder?: string,
   ) {
     return this.priceListService.findAll(user, {
+      page: listPage(page),
       searchTerm,
       sortKey,
       sortOrder,
@@ -45,8 +48,11 @@ export class PriceListController {
 
   // Declared before ':id' so the literal path isn't swallowed by the param route.
   @Get('products')
-  availableProducts(@Query('searchTerm') searchTerm?: string) {
-    return this.priceListService.availableProducts(searchTerm);
+  availableProducts(
+    @Query('searchTerm') searchTerm?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.priceListService.availableProducts(searchTerm, listPage(page));
   }
 
   @Get(':id')

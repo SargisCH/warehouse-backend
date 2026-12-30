@@ -202,6 +202,7 @@ export class PaymentService {
       user.tenantId,
       options,
     );
+    if (!Array.isArray(rows)) return rows;
     return { rows, totals: { amount: sumAmounts(rows), count: rows.length } };
   }
 
@@ -367,6 +368,7 @@ export class PaymentService {
       user.tenantId,
       options,
     );
+    if (!Array.isArray(rows)) return rows;
     return { rows, totals: { amount: sumAmounts(rows), count: rows.length } };
   }
 

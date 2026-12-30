@@ -86,6 +86,12 @@ export class CreateStockTransferDto {
 }
 
 export class StockTransferListQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
   @IsOptional() @IsIn(TRANSFER_KINDS as unknown as string[]) kind?: string;
   @IsOptional() @IsString() searchTerm?: string;
   @IsOptional() @IsString() dateFrom?: string;

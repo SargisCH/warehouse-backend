@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -10,6 +11,7 @@ import { nextDocumentCode } from 'src/shared/helpers/document-code';
 type Executor = NodePgDatabase<typeof schema>;
 
 export type StockTransferListOptions = {
+  page?: number;
   kind?: string;
   searchTerm?: string;
   dateFrom?: string;
@@ -75,7 +77,7 @@ export class StockTransferRepository {
   async findByTenant(tenantId: number, options: StockTransferListOptions) {
     const { kind, searchTerm, dateFrom, dateTo, warehouseId, managerId } =
       options;
-    return this.baseQuery()
+    const query = this.baseQuery()
       .where(
         and(
           eq(schema.stockTransfers.tenantId, tenantId),
@@ -108,6 +110,7 @@ export class StockTransferRepository {
         desc(schema.stockTransfers.documentDate),
         desc(schema.stockTransfers.id),
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   async findById(id: number) {

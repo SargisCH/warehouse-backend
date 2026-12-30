@@ -1,3 +1,4 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Controller,
   Get,
@@ -32,11 +33,13 @@ export class ManagerController {
   @Get()
   findAll(
     @AuthUser() user: User,
+    @Query('page') page?: string,
     @Query('searchTerm') searchTerm?: string,
     @Query('sortKey') sortKey?: string,
     @Query('sortOrder') sortOrder?: string,
   ) {
     return this.managerService.findAll(user, {
+      page: listPage(page),
       searchTerm,
       sortKey,
       sortOrder,

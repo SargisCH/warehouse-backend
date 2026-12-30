@@ -141,6 +141,12 @@ export class CreateRepaymentDto {
 }
 
 export class MoneyListQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
   @IsOptional() @IsString() searchTerm?: string;
   @IsOptional() @IsString() dateFrom?: string;
   @IsOptional() @IsString() dateTo?: string;

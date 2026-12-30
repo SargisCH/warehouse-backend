@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
 import { Supply, SupplyInsert } from 'src/drizzle/schema';
-import { desc, eq, sql, or, ilike, inArray } from 'drizzle-orm';
+import { asc, desc, eq, sql, or, ilike, inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CreateSupplyDto } from 'src/modules/supply/supply.dto';
 import { appendStockHistory } from './stock_history.repository';
@@ -18,9 +18,13 @@ export class SupplyRepository {
 
   async findAll({
     page = 1,
+    sortKey,
+    sortOrder,
     searchTerm,
   }: {
     page?: number;
+    sortKey?: string;
+    sortOrder?: string;
     searchTerm?: string;
   }) {
     const limit = 10;
@@ -34,8 +38,18 @@ export class SupplyRepository {
         )
       : undefined;
 
+    const column =
+      sortKey === 'warehouse'
+        ? schema.warehouses.name
+        : sortKey === 'document'
+        ? schema.documents.name
+        : sortKey === 'created_at'
+        ? schema.supplies.createdAt
+        : sortKey === 'updated_at'
+        ? schema.supplies.updatedAt
+        : schema.supplies.documentDate;
     const supplyIdsSubQuery = this.db
-      .selectDistinct({ id: schema.supplies.id })
+      .selectDistinct({ id: schema.supplies.id, sortValue: column })
       .from(schema.supplies)
       .leftJoin(
         schema.warehouses,
@@ -54,7 +68,10 @@ export class SupplyRepository {
         eq(schema.supplyProducts.productId, schema.products.id),
       )
       .where(where)
-      .orderBy(desc(schema.supplies.id));
+      .orderBy(
+        sortOrder === 'asc' ? asc(column) : desc(column),
+        desc(schema.supplies.id),
+      );
 
     const totalQuery = await this.db
       .select({
@@ -70,7 +87,7 @@ export class SupplyRepository {
     if (supplyIds.length === 0) {
       return {
         data: [],
-        total: 0,
+        total,
         page,
         limit,
       };
@@ -91,7 +108,9 @@ export class SupplyRepository {
     });
 
     return {
-      data: supplies,
+      data: supplies.sort(
+        (a, b) => supplyIds.indexOf(a.id) - supplyIds.indexOf(b.id),
+      ),
       total,
       page,
       limit,

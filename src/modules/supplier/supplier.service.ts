@@ -14,8 +14,20 @@ export class SupplierService {
     });
   }
 
-  async findAll(user: User) {
-    return this.supplierRepository.findByTenant(user.tenantId);
+  async findAll(
+    user: User,
+    page?: number,
+    searchTerm?: string,
+    sortKey?: string,
+    sortOrder?: string,
+  ) {
+    return this.supplierRepository.findByTenant(
+      user.tenantId,
+      page,
+      searchTerm,
+      sortKey,
+      sortOrder,
+    );
   }
 
   async findOne(id: number) {

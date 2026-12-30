@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from 'src/repositories/list-page';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
 import { WarehouseRepository } from 'src/repositories/warehouse.repository';
@@ -15,15 +16,15 @@ export class WarehouseService {
     return this.warehouseRepository.findOne(id);
   }
 
-  async findAll() {
-    return this.warehouseRepository.findAll();
+  async findAll(page?: number, sortOrder?: string) {
+    return this.warehouseRepository.findAll(page, sortOrder);
   }
 
   async findWithProducts(id: number) {
     return this.warehouseRepository.findWithProducts(id);
   }
 
-  async findStock(id: number) {
+  async findStock(id: number, page?: number) {
     const rows = await this.warehouseRepository.findStock(id);
     const [warehouse] = rows;
     if (!warehouse) throw new NotFoundException('Warehouse not found');
@@ -44,7 +45,8 @@ export class WarehouseService {
     return {
       id: warehouse.warehouseId,
       name: warehouse.warehouseName,
-      products,
+      products: page ? products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : products,
+      ...(page && { totalCount: products.length }),
       totals: Array.from(totals.values(), ({ unit, quantity }) => ({
         unit,
         quantity: fromMilli(quantity),

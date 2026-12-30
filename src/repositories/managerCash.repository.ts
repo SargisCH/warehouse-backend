@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import {
   BadRequestException,
   ConflictException,
@@ -116,9 +117,9 @@ export class ManagerCashRepository {
     return rows;
   }
 
-  async history(tenantId: number) {
+  async history(tenantId: number, page?: number) {
     const { managerCashEntries: e, managers: m } = schema;
-    return this.db
+    const query = this.db
       .select({
         id: e.id,
         managerId: e.managerId,
@@ -133,6 +134,7 @@ export class ManagerCashRepository {
       .innerJoin(m, eq(m.id, e.managerId))
       .where(eq(m.tenantId, tenantId))
       .orderBy(desc(e.documentDate), desc(e.createdAt), desc(e.id));
+    return page ? readPage(this.db, query, page) : query;
   }
 
   async create(tenantId: number, actorId: string, entry: CashEntry) {

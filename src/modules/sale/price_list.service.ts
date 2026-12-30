@@ -102,7 +102,8 @@ export class PriceListService {
   }
 
   /** The products that can be priced onto a list. */
-  async availableProducts(searchTerm?: string) {
+  async availableProducts(searchTerm?: string, page?: number) {
+    if (page) return this.productRepository.findAll({ searchTerm, page });
     const { data } = await this.productRepository.findAll({ searchTerm });
     return data;
   }

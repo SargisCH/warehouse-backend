@@ -17,8 +17,8 @@ export class ProductGroupsService {
     return this.productGroupsRepository.find(where);
   }
 
-  async findAll() {
-    return this.productGroupsRepository.findAll();
+  async findAll(page?: number, sortOrder?: string) {
+    return this.productGroupsRepository.findAll(page, sortOrder);
   }
 
   async create(data: ProductGroupsDTO) {

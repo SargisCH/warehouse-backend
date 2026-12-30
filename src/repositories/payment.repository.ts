@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -15,6 +16,7 @@ type Executor = NodePgDatabase<typeof schema>;
 
 /** «Վճարումներ» / «Վճարումներ գնորդին» / «Մարումներ» list filters. */
 export type MoneyListOptions = {
+  page?: number;
   searchTerm?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -93,7 +95,7 @@ export class PaymentRepository {
   async findPayments(
     tenantId: number,
     options: MoneyListOptions,
-  ): Promise<PaymentRow[]> {
+  ) {
     const {
       searchTerm,
       dateFrom,
@@ -104,7 +106,7 @@ export class PaymentRepository {
       clientGroupId,
       kind,
     } = options;
-    return this.paymentQuery()
+    const query = this.paymentQuery()
       .where(
         and(
           eq(schema.payments.tenantId, tenantId),
@@ -128,6 +130,7 @@ export class PaymentRepository {
         ),
       )
       .orderBy(desc(schema.payments.documentDate), desc(schema.payments.id));
+    return options.page ? readPage(this.db, query, options.page, true) : query;
   }
 
   async findPayment(id: number, tx?: Executor): Promise<PaymentRow> {
@@ -157,10 +160,10 @@ export class PaymentRepository {
   async findRepayments(
     tenantId: number,
     options: MoneyListOptions,
-  ): Promise<RepaymentRow[]> {
+  ) {
     const { searchTerm, dateFrom, dateTo, clientId, clientGroupId, source } =
       options;
-    return this.repaymentQuery()
+    const query = this.repaymentQuery()
       .where(
         and(
           eq(schema.repayments.tenantId, tenantId),
@@ -183,6 +186,7 @@ export class PaymentRepository {
         desc(schema.repayments.documentDate),
         desc(schema.repayments.id),
       );
+    return options.page ? readPage(this.db, query, options.page, true) : query;
   }
 
   private repaymentQuery(executor: Executor = this.db) {
