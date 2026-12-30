@@ -1,3 +1,4 @@
+import { listPage } from 'src/repositories/list-page';
 import { BadRequestException, Injectable, Inject } from '@nestjs/common';
 import { CreateSupplyDto, FindAllSuppliesDto } from './supply.dto';
 import { SupplyRepository } from 'src/repositories/supply.repository';
@@ -42,7 +43,7 @@ export class SupplyService {
   }
 
   async findAll(findAllSuppliesDto: FindAllSuppliesDto) {
-    const { page, searchTerm } = findAllSuppliesDto;
-    return this.supplyRepository.findAll({ page, searchTerm });
+    const { page, searchTerm, sortKey, sortOrder } = findAllSuppliesDto;
+    return this.supplyRepository.findAll({ page: listPage(page), searchTerm, sortKey, sortOrder });
   }
 }

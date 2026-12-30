@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { listPage } from 'src/repositories/list-page';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard';
 
@@ -14,8 +15,8 @@ export class ProductGroupsController {
 
   @Get()
   @UseGuards(AuthGuard)
-  async getAll() {
-    return this.productGroupsService.findAll();
+  async getAll(@Query('page') page?: string, @Query('sortOrder') sortOrder?: string) {
+    return this.productGroupsService.findAll(listPage(page), sortOrder);
   }
 
   @Post('/create')

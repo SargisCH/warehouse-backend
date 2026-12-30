@@ -1,3 +1,4 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   BadRequestException,
   Body,
@@ -34,6 +35,8 @@ export class ProductController {
     @Query('groups') groups: string,
     @Query('warehouses') warehouses: string,
     @Query('sku') sku: string,
+    @Query('sortKey') sortKey: string,
+    @Query('sortOrder') sortOrder: string,
     @Query('page') page: string,
   ) {
     return this.productService.findAll({
@@ -45,7 +48,8 @@ export class ProductController {
       sku,
       groups: groups?.split(','),
       warehouses: warehouses?.split(','),
-      page: page ? Number(page) : 1,
+      sortKey, sortOrder,
+      page: listPage(page),
     });
   }
 

@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -7,6 +8,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export type SalesZoneListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -72,11 +74,11 @@ export class SalesZoneRepository {
   async findByTenant(
     tenantId: number,
     options: SalesZoneListOptions = {},
-  ): Promise<SalesZoneWithRelations[]> {
+  ) {
     const { searchTerm, sortKey, sortOrder } = options;
     const column = SORTABLE[sortKey as keyof typeof SORTABLE];
 
-    return this.baseQuery
+    const query = this.baseQuery
       .where(
         and(
           eq(schema.salesZones.tenantId, tenantId),
@@ -94,7 +96,9 @@ export class SalesZoneRepository {
             ? desc(column)
             : asc(column)
           : asc(schema.salesZones.code),
+        schema.salesZones.id,
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   // Six digits, matching the code the ERP grid shows («000001»).

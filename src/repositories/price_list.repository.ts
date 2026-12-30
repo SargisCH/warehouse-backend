@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -6,6 +7,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export type PriceListListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -46,11 +48,11 @@ export class PriceListRepository {
   async findByTenant(
     tenantId: number,
     options: PriceListListOptions = {},
-  ): Promise<PriceList[]> {
+  ) {
     const { searchTerm, sortKey, sortOrder } = options;
     const column = SORTABLE[sortKey as keyof typeof SORTABLE];
 
-    return this.db
+    const query = this.db
       .select()
       .from(schema.priceLists)
       .where(
@@ -69,8 +71,9 @@ export class PriceListRepository {
           ? sortOrder === 'desc'
             ? desc(column)
             : asc(column)
-          : asc(schema.priceLists.code),
+          : asc(schema.priceLists.code), schema.priceLists.id,
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   async findDefault(tenantId: number): Promise<PriceList> {

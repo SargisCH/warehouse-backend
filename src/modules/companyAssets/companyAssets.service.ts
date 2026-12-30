@@ -1,3 +1,4 @@
+import { readPage, PAGE_SIZE } from 'src/repositories/list-page';
 import {
   BadRequestException,
   ConflictException,
@@ -30,8 +31,8 @@ export class CompanyAssetsService {
     private readonly db: NodePgDatabase<typeof schema>,
   ) {}
 
-  list(tenantId: number) {
-    return this.db
+  list(tenantId: number, page?: number) {
+    const query = this.db
       .select({
         id: assets.id,
         name: assets.name,
@@ -44,7 +45,8 @@ export class CompanyAssetsService {
       })
       .from(assets)
       .where(eq(assets.tenantId, tenantId))
-      .orderBy(desc(assets.acquiredOn), desc(assets.createdAt));
+      .orderBy(desc(assets.acquiredOn), desc(assets.createdAt), assets.id);
+    return page ? readPage(this.db, query, page) : query;
   }
 
   async details(tenantId: number, assetId: string) {
@@ -241,16 +243,22 @@ export class CompanyAssetsService {
     `;
   }
 
-  async cashHistory(tenantId: number) {
+  async cashHistory(tenantId: number, page?: number) {
+    const movements = this.cashMovements(tenantId, today());
     const { rows } = await this.db.execute(sql`
-      ${this.cashMovements(tenantId, today())}
+      ${movements}
       SELECT id, kind, document_date::text AS "documentDate", amount::text AS amount,
         description, comment, return_of AS "returnOf", returned
       FROM current_movements
       WHERE amount <> 0
       ORDER BY document_date DESC, created_at DESC, kind, id
+      ${page ? sql`limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}` : sql.empty()}
     `);
-    return rows;
+    if (!page) return rows;
+    const total = await this.db.execute(sql`
+      ${movements} SELECT count(*) AS count FROM current_movements WHERE amount <> 0
+    `);
+    return { rows, totals: { count: Number(total.rows[0].count) } };
   }
 
   async cashBalance(tenantId: number, db = this.db, date = today()) {

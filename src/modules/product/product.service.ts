@@ -26,6 +26,8 @@ export class ProductService {
       units?: Array<string>;
       groups?: Array<string>;
       warehouses?: Array<string>;
+      sortKey?: string;
+      sortOrder?: string;
       page?: number;
     } = {},
   ) {

@@ -1,8 +1,10 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Body,
   Controller,
   ForbiddenException,
   Get,
+  Query,
   Post,
   UseGuards,
   UsePipes,
@@ -62,9 +64,9 @@ export class ManagerCashController {
   constructor(private readonly cash: ManagerCashRepository) {}
 
   @Get()
-  history(@AuthUser() user: AuthenticatedUser) {
+  history(@AuthUser() user: AuthenticatedUser, @Query('page') page?: string) {
     if (user.role?.toLowerCase() !== ADMIN_ROLE) throw new ForbiddenException();
-    return this.cash.history(user.tenantId);
+    return this.cash.history(user.tenantId, listPage(page));
   }
 
   @Post()

@@ -119,7 +119,7 @@ export class ClientService {
         user.email,
       );
       // No agent record means no round to show, not the whole tenant's book.
-      if (!manager) return [];
+      if (!manager) return options.page ? { rows: [], totals: { count: 0 } } : [];
       scoped.managerId = manager.id;
     }
 

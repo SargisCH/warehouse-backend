@@ -1,3 +1,4 @@
+import { readPage } from './list-page';
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as schema from 'src/drizzle/schema';
@@ -7,6 +8,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export type ClientGroupListOptions = {
+  page?: number;
   searchTerm?: string;
   sortKey?: string;
   sortOrder?: string;
@@ -64,11 +66,11 @@ export class ClientGroupsRepository {
   async findByTenant(
     tenantId: number,
     options: ClientGroupListOptions = {},
-  ): Promise<ClientGroupWithZone[]> {
+  ) {
     const { searchTerm, sortKey, sortOrder } = options;
     const column = SORTABLE[sortKey as keyof typeof SORTABLE];
 
-    return this.db
+    const query = this.db
       .select(this.selection)
       .from(schema.clientGroups)
       .leftJoin(
@@ -90,7 +92,9 @@ export class ClientGroupsRepository {
             ? desc(column)
             : asc(column)
           : asc(schema.clientGroups.name),
+        schema.clientGroups.id,
       );
+    return options.page ? readPage(this.db, query, options.page) : query;
   }
 
   async create(data: ClientGroupInsert): Promise<ClientGroup> {

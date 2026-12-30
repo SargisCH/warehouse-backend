@@ -70,6 +70,9 @@ export class CreateSupplyDto {
 }
 
 export class FindAllSuppliesDto {
+  @IsOptional() @IsString() sortKey?: string;
+  @IsOptional() @IsString() sortOrder?: string;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()

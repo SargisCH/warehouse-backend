@@ -1,3 +1,4 @@
+import { PAGE_SIZE, listPage } from 'src/repositories/list-page';
 import {
   Body,
   Controller,
@@ -23,6 +24,20 @@ import {
 } from './report.dto';
 import { ReportService } from './report.service';
 
+// Finish aggregation and running balances before limiting the response.
+async function reportPage<T extends { rows: unknown[] }>(
+  result: Promise<T>,
+  page?: number,
+) {
+  const report = await result;
+  if (!listPage(page)) return report;
+  return {
+    ...report,
+    totalCount: report.rows.length,
+    rows: report.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+  };
+}
+
 @ApiTags('Reports')
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
@@ -35,13 +50,16 @@ export class ReportController {
   // «Վաճառքների վերլուծություն»
   @Get('sales-analysis')
   salesAnalysis(@AuthUser() user: User, @Query() query: SalesAnalysisQueryDto) {
-    return this.reportService.salesAnalysis(user, query);
+    return reportPage(
+      this.reportService.salesAnalysis(user, query),
+      query.page,
+    );
   }
 
   // «Վաճառքների համեմատական». A body, since periods and groupings nest.
   @Post('sales-comparison')
   salesComparison(@AuthUser() user: User, @Body() dto: SalesComparisonDto) {
-    return this.reportService.salesComparison(user, dto);
+    return reportPage(this.reportService.salesComparison(user, dto), dto.page);
   }
 
   // «Ըստ գնորդի քաղվածք»
@@ -50,13 +68,19 @@ export class ReportController {
     @AuthUser() user: User,
     @Query() query: ClientStatementQueryDto,
   ) {
-    return this.reportService.clientStatement(user, query);
+    return reportPage(
+      this.reportService.clientStatement(user, query),
+      query.page,
+    );
   }
 
   // «Ըստ գնորդի մնացորդներ»
   @Get('client-balances')
   clientBalances(@AuthUser() user: User, @Query() query: BalancesQueryDto) {
-    return this.reportService.clientBalances(user, query);
+    return reportPage(
+      this.reportService.clientBalances(user, query),
+      query.page,
+    );
   }
 
   // «Ըստ մենեջերի մնացորդներ»
@@ -66,12 +90,15 @@ export class ReportController {
     @Query() query: BalancesQueryDto,
   ) {
     if (user.role?.toLowerCase() !== ADMIN_ROLE) throw new ForbiddenException();
-    return this.reportService.managerBalances(user, query);
+    return reportPage(
+      this.reportService.managerBalances(user, query),
+      query.page,
+    );
   }
 
   // «Ըստ մենեջերի ապրանքի մնացորդ»
   @Get('manager-stock')
   managerStock(@AuthUser() user: User, @Query() query: ManagerStockQueryDto) {
-    return this.reportService.managerStock(user, query);
+    return reportPage(this.reportService.managerStock(user, query), query.page);
   }
 }

@@ -1,3 +1,4 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Controller,
   Get,
@@ -41,6 +42,7 @@ export class SaleController {
   @Get()
   async findAll(@AuthUser() user: User, @Query() query: SaleListQueryDto) {
     const options = await this.saleService.resolveFilters(user, {
+      page: listPage(query.page),
       searchTerm: query.searchTerm,
       sortKey: query.sortKey,
       sortOrder: query.sortOrder,

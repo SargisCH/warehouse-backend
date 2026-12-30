@@ -1,7 +1,9 @@
+import { listPage } from 'src/repositories/list-page';
 import {
   Body,
   Controller,
   Get,
+  Query,
   Param,
   ParseIntPipe,
   Post,
@@ -22,8 +24,11 @@ export class WarehouseController {
 
   @Get()
   @UseGuards(AuthGuard)
-  async getAll() {
-    return this.warehouseService.findAll();
+  async getAll(
+    @Query('page') page?: string,
+    @Query('sortOrder') sortOrder?: string,
+  ) {
+    return this.warehouseService.findAll(listPage(page), sortOrder);
   }
 
   @Post('/create')
@@ -36,8 +41,11 @@ export class WarehouseController {
 
   @Get(':id/stock')
   @UseGuards(AuthGuard)
-  async getStock(@Param('id', ParseIntPipe) id: number) {
-    return this.warehouseService.findStock(id);
+  async getStock(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('page') page?: string,
+  ) {
+    return this.warehouseService.findStock(id, listPage(page));
   }
 
   @Get(':id')

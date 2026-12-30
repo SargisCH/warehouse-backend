@@ -315,13 +315,11 @@ export class SaleService {
       saleItems.push(item);
       itemsBySale.set(item.saleId, saleItems);
     }
-    let outstandingTotal = 0n;
     const withDebt = rows.map((row) => {
       const settledMinor =
         toMinor(row.paidAmount) + toMinor(settled.get(row.id) ?? '0');
       // For a return, the part not yet spent on the buyer's debt.
       const outstanding = toMinor(row.totalAmount) - settledMinor;
-      outstandingTotal += outstanding;
       return {
         ...row,
         items: itemsBySale.get(row.id) ?? [],
@@ -331,7 +329,7 @@ export class SaleService {
     });
     return {
       rows: withDebt,
-      totals: { ...totals, outstanding: fromMinor(outstandingTotal) },
+      totals,
     };
   }
 

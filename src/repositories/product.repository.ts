@@ -1,6 +1,9 @@
+import { PAGE_SIZE } from './list-page';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   and,
+  asc,
+  desc,
   count,
   eq,
   getTableColumns,
@@ -82,13 +85,17 @@ export class ProductRepository {
       units?: Array<string>;
       groups?: Array<string>;
       warehouses?: Array<string>;
+      sortKey?: string;
+      sortOrder?: string;
       page?: number;
     } = {},
   ) {
     let where = [];
     if (filter.searchTerm) {
       const pattern = `%${filter.searchTerm}%`;
-      where.push(or(ilike(this.table.name, pattern), ilike(this.table.sku, pattern)));
+      where.push(
+        or(ilike(this.table.name, pattern), ilike(this.table.sku, pattern)),
+      );
     }
     if (filter.name) {
       where.push(like(this.table.name, `%${filter.name}%`));
@@ -122,63 +129,73 @@ export class ProductRepository {
       );
     }
     if (filter.page) {
-      try {
-        const offset = (filter.page - 1) * 10;
-        const products = await this.db.query.products.findMany({
-          where: and(...where),
-          with: { group: true, unit: true },
-          limit: 10,
-          offset,
-        });
-
-        const [{ total }] = await this.db
-          .select({ total: count() })
-          .from(this.table)
-          .where(and(...where));
-        const productJoined = await this.db
-          .select({
-            ...getTableColumns(this.table),
-            unit: {
-              id: this.unitTable.id,
-              name: this.unitTable.name,
-            },
-            group: {
-              id: this.groupTable.id,
-              name: this.groupTable.name,
-            },
-            inventory: sql`
-      COALESCE(
-        json_agg(
-          json_build_object(
-            'warehouseId', ${this.inventoryTable.warehouseId},
-            'warehouseName', ${this.warehouseTable.name},
-            'quantity', ${this.inventoryTable.quantity}
-          )
-        ) FILTER (WHERE ${this.inventoryTable.warehouseId} IS NOT NULL),
-        '[]'
+      const columns = {
+        name: this.table.name,
+        sku: this.table.sku,
+        forSale: this.table.forSale,
+        returnable: this.table.returnable,
+        fractional: this.table.fractional,
+        group: this.groupTable.name,
+        totalStock: sql`coalesce(sum(${this.inventoryTable.quantity}), 0)`,
+      };
+      const column = Object.prototype.hasOwnProperty.call(
+        columns,
+        filter.sortKey,
       )
-    `.as('posts'),
-            totalStock:
-              sql<number>`COALESCE(SUM(${this.inventoryTable.quantity}), 0)`.mapWith(
-                Number,
-              ),
-          })
-          .from(this.table)
-          .leftJoin(
-            this.inventoryTable,
-            eq(this.inventoryTable.productId, this.table.id),
-          )
-          .leftJoin(this.unitTable, eq(this.unitTable.id, this.table.unitId))
-          .leftJoin(this.groupTable, eq(this.groupTable.id, this.table.groupId))
-          .leftJoin(
-            this.warehouseTable,
-            eq(this.warehouseTable.id, this.inventoryTable.warehouseId),
-          )
-          .groupBy(this.table.id, this.unitTable.id, this.groupTable.id);
-        return { data: productJoined, totalCount: total };
-      } catch (e) {
-        console.log('Error, ', e);
-      }
+        ? columns[filter.sortKey]
+        : this.table.id;
+      const [{ total }] = await this.db
+        .select({ total: count() })
+        .from(this.table)
+        .where(and(...where));
+      const productJoined = await this.db
+        .select({
+          ...getTableColumns(this.table),
+          unit: {
+            id: this.unitTable.id,
+            name: this.unitTable.name,
+          },
+          group: {
+            id: this.groupTable.id,
+            name: this.groupTable.name,
+          },
+          inventory: sql`
+    COALESCE(
+      json_agg(
+        json_build_object(
+          'warehouseId', ${this.inventoryTable.warehouseId},
+          'warehouseName', ${this.warehouseTable.name},
+          'quantity', ${this.inventoryTable.quantity}
+        )
+      ) FILTER (WHERE ${this.inventoryTable.warehouseId} IS NOT NULL),
+      '[]'
+    )
+  `.as('posts'),
+          totalStock:
+            sql<number>`COALESCE(SUM(${this.inventoryTable.quantity}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(this.table)
+        .leftJoin(
+          this.inventoryTable,
+          eq(this.inventoryTable.productId, this.table.id),
+        )
+        .leftJoin(this.unitTable, eq(this.unitTable.id, this.table.unitId))
+        .leftJoin(this.groupTable, eq(this.groupTable.id, this.table.groupId))
+        .leftJoin(
+          this.warehouseTable,
+          eq(this.warehouseTable.id, this.inventoryTable.warehouseId),
+        )
+        .where(and(...where))
+        .groupBy(this.table.id, this.unitTable.id, this.groupTable.id)
+        .orderBy(
+          filter.sortOrder === 'desc' ? desc(column) : asc(column),
+          this.table.id,
+        )
+        .limit(PAGE_SIZE)
+        .offset((filter.page - 1) * PAGE_SIZE);
+      return { data: productJoined, totalCount: total };
     }
     const products = await this.db.query.products.findMany({
       where: and(...where),
